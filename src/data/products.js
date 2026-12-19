@@ -25,7 +25,9 @@ export const BRAND_INFO = {
 };
 
 export function buildPackWhatsAppUrl({ packTitle, optionLabel, price, currency = '₹' }) {
-  const message = `Hello NB Chocolates, I would like to order the ${packTitle} (${optionLabel}) at ${currency}${price}.`;
+  const packShort = packTitle.replace(/\s*Pack$/i, '');
+  const variantLower = optionLabel.toLowerCase();
+  const message = `Hello NB Chocolates, I would like to order the ${packShort} pack ${variantLower} for ${currency}${price}.`;
   return `${BRAND_INFO.contact.whatsappHref}?text=${encodeURIComponent(message)}`;
 }
 

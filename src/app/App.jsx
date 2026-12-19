@@ -14,6 +14,13 @@ export function App() {
   return (
     <ExperienceProvider>
       <div className="relative min-h-screen w-full bg-bg-primary text-cream">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-gold focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:tracking-wider focus:text-bg-primary focus:uppercase"
+        >
+          Skip to content
+        </a>
+
         {/* Single persistent 3D WebGL Canvas */}
         <ExperienceCanvas />
 
@@ -21,7 +28,7 @@ export function App() {
         <Navbar />
 
         {/* Continuous 4-section journey */}
-        <main className="relative z-10 w-full">
+        <main id="main-content" className="relative z-10 w-full">
           <Home />
           <About />
           <Products />

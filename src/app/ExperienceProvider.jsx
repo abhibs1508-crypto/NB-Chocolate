@@ -59,6 +59,11 @@ export function ExperienceProvider({ children }) {
     isDragging: false,
   });
 
+  const productConfigRef = useRef({
+    packId: 'pack-9',
+    optionId: 'without-dry-fruits',
+  });
+
   const deviceRef = useRef(detectDeviceCapabilities());
 
   const [activeSection, setActiveSection] = useState('home');
@@ -107,6 +112,7 @@ export function ExperienceProvider({ children }) {
       scrollRef,
       transitionRef,
       interactionRef,
+      productConfigRef,
       deviceRef,
       activeSection,
       device,

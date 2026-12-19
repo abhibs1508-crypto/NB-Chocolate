@@ -46,24 +46,24 @@ export function Home() {
 
             <div className="pointer-events-auto mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
               <a
+                href={BRAND_INFO.contact.whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-gold/65 bg-gold px-6 py-3 text-xs font-semibold tracking-[0.16em] text-bg-primary uppercase transition-colors duration-200 hover:bg-gold-light focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light"
+              >
+                <span>Order Now</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+
+              <a
                 href="#products"
                 onClick={(e) => {
                   e.preventDefault();
                   scrollToSection('products', prefersReducedMotion);
                 }}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-gold/65 bg-gold px-6 py-3 text-xs font-semibold tracking-[0.16em] text-bg-primary uppercase transition-colors duration-200 hover:bg-gold-light focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light"
-              >
-                <span>Explore Our Chocolates</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </a>
-
-              <a
-                href={BRAND_INFO.contact.whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-gold/45 bg-bg-secondary/75 px-6 py-3 text-xs font-semibold tracking-[0.16em] text-gold-light uppercase backdrop-blur-sm transition-colors duration-200 hover:border-gold hover:bg-chocolate/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
               >
-                <span>Order Now</span>
+                <span>Explore Our Chocolates</span>
               </a>
             </div>
           </div>

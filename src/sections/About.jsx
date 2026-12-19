@@ -5,11 +5,10 @@ import { useDeviceCapabilities } from '../hooks/useDeviceCapabilities.js';
 import { useSectionVisibility } from '../hooks/useSectionVisibility.js';
 
 /**
- * About Us section ("Our Story") layered over the 3D Chocolate Atelier.
+ * About Us section ("The Art of Chocolate") layered over the 3D Chocolate Atelier.
  *
- * Uses an editorial split composition: text anchored on the left on desktop
- * and cleanly stacked over a soft bottom scrim on mobile so the 3D atelier
- * showcase remains unobstructed. Uses only confirmed brand messaging.
+ * Uses confirmed brand identity and philosophy only (quality, care,
+ * presentation, and pure indulgence) in an editorial split composition.
  */
 export function About() {
   const { prefersReducedMotion } = useDeviceCapabilities();
@@ -20,7 +19,7 @@ export function About() {
       ref={ref}
       id="about"
       data-section="about"
-      aria-label="Our Story — About NB Chocolates"
+      aria-label="The Art of Chocolate — About NB Chocolates"
       className="relative flex min-h-screen w-full flex-col justify-end lg:justify-center"
     >
       {/* Editorial gradient scrim preserving 3D depth on the right/top */}
@@ -30,15 +29,17 @@ export function About() {
       />
 
       <div
-        className={`relative z-10 mx-auto w-full max-w-7xl px-5 pb-14 pt-28 transition-all duration-700 ease-out sm:px-8 lg:px-12 lg:py-24 ${
+        className={`pointer-events-none relative z-10 mx-auto w-full max-w-7xl select-none px-5 pb-14 pt-28 transition-all duration-700 ease-out sm:px-8 lg:px-12 lg:py-24 ${
           isVisible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
         }`}
       >
         <div className="max-w-lg">
-          <p className="editorial-eyebrow">{BRAND_INFO.mainTagline}</p>
+          <p className="editorial-eyebrow">
+            {BRAND_INFO.name} &middot; {BRAND_INFO.mainTagline}
+          </p>
 
           <h2 className="mt-3 font-display text-4xl font-semibold tracking-wide text-gold-light sm:text-5xl lg:text-6xl">
-            Our Story
+            The Art of Chocolate
           </h2>
 
           <h3 className="mt-2 font-display text-2xl italic tracking-wide text-cream/90 sm:text-3xl">
@@ -51,11 +52,16 @@ export function About() {
             {BRAND_INFO.introCopy}
           </p>
 
-          <p className="mt-4 font-display text-lg italic tracking-wide text-gold-light/90 sm:text-xl">
+          <p className="mt-3 text-sm leading-relaxed text-cream/75 sm:text-base">
+            Every piece is shaped with care, refined presentation, and pure
+            indulgence in mind.
+          </p>
+
+          <p className="mt-5 font-display text-lg italic tracking-wide text-gold-light/90 sm:text-xl">
             &ldquo;{BRAND_INFO.supportingTagline}&rdquo;
           </p>
 
-          <div className="mt-8">
+          <div className="pointer-events-auto mt-8">
             <a
               href="#products"
               onClick={(e) => {
@@ -64,7 +70,7 @@ export function About() {
               }}
               className="inline-flex min-h-[44px] items-center justify-center gap-2.5 rounded-md border border-gold/55 bg-chocolate/75 px-7 py-3 text-xs font-semibold tracking-[0.18em] text-gold-light uppercase backdrop-blur-sm transition-colors duration-200 hover:border-gold hover:bg-gold hover:text-bg-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light"
             >
-              <span>Explore Chocolates</span>
+              <span>Explore Our Chocolates</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </a>
           </div>

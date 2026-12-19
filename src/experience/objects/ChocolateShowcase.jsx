@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { usePointer } from '../../hooks/usePointer.js';
+import { useInteraction } from '../../hooks/useInteraction.js';
+import { useExperience } from '../../hooks/useExperience.js';
 import { useDeviceCapabilities } from '../../hooks/useDeviceCapabilities.js';
 
 function createRoundedRectShape(width, height, radius) {
@@ -23,9 +25,6 @@ function createRoundedRectShape(width, height, radius) {
   return shape;
 }
 
-/**
- * Custom LatheGeometry for a sculpted truffle dome with subtle tiered collar.
- */
 function createTruffleDomeGeometry() {
   const points = [
     new THREE.Vector2(0.0, 0.0),
@@ -39,9 +38,6 @@ function createTruffleDomeGeometry() {
   return new THREE.LatheGeometry(points, 32);
 }
 
-/**
- * Custom LatheGeometry for a fluted patisserie praline cup with ganache crown.
- */
 function createPralineCupGeometry() {
   const points = [
     new THREE.Vector2(0.0, 0.0),
@@ -55,9 +51,6 @@ function createPralineCupGeometry() {
   return new THREE.LatheGeometry(points, 14);
 }
 
-/**
- * Custom LatheGeometry for a tapered oval gianduja praline.
- */
 function createOvalPralineGeometry() {
   const points = [
     new THREE.Vector2(0.0, -0.17),
@@ -74,11 +67,11 @@ function createOvalPralineGeometry() {
 }
 
 const FLOATING_CHOCOLATES = [
-  { type: 'truffle', pos: [-0.42, 0.62, 0.28], rot: [0.22, 0.4, -0.12], phase: 0.0 },
-  { type: 'square', pos: [0.38, 0.82, 0.1], rot: [-0.35, -0.45, 0.24], phase: 1.1 },
-  { type: 'cup', pos: [0.02, 1.08, -0.06], rot: [0.28, 0.2, 0.14], phase: 2.2 },
-  { type: 'oval', pos: [-0.18, 0.45, -0.22], rot: [0.18, -0.6, 0.3], phase: 3.3 },
-  { type: 'square', pos: [0.55, 0.36, -0.18], rot: [0.42, 0.3, -0.25], phase: 4.1 },
+  { id: 'product-piece-0', type: 'truffle', pos: [-0.42, 0.62, 0.28], rot: [0.22, 0.4, -0.12], phase: 0.0 },
+  { id: 'product-piece-1', type: 'square', pos: [0.38, 0.82, 0.1], rot: [-0.35, -0.45, 0.24], phase: 1.1 },
+  { id: 'product-piece-2', type: 'cup', pos: [0.02, 1.08, -0.06], rot: [0.28, 0.2, 0.14], phase: 2.2 },
+  { id: 'product-piece-3', type: 'oval', pos: [-0.18, 0.45, -0.22], rot: [0.18, -0.6, 0.3], phase: 3.3 },
+  { id: 'product-piece-4', type: 'square', pos: [0.55, 0.36, -0.18], rot: [0.42, 0.3, -0.25], phase: 4.1 },
 ];
 
 const NESTLED_CHOCOLATES = [
@@ -92,23 +85,49 @@ const NESTLED_CHOCOLATES = [
 const FLECK_COUNT = 28;
 
 /**
- * THE CHOCOLATE SHOWCASE — Redesigned Products 3D Centerpiece.
+ * THE CHOCOLATE SHOWCASE — Interactive Products 3D Centerpiece.
  *
- * Features a partially opened luxury chocolate gift box (hinged lid, recessed
- * burgundy interior, compartment dividers, gold trim), multiple individually
- * sculpted chocolate silhouettes emerging from the box, a flowing molten
- * chocolate & gold filigree ribbon, and instanced cocoa/gold flecks.
+ * Registers the gift box showcase and each emerging chocolate piece with
+ * InteractionEngine for individual hover/touch highlight, subtle elevation,
+ * and controlled drag inspection without altering scroll or camera ownership.
  */
 export function ChocolateShowcase({ position = [0, 0, 0], scale = 1 }) {
   const { pointerRef } = usePointer();
+  const { productConfigRef } = useExperience();
+  const { registerInteractive, interactionRef } = useInteraction();
   const { prefersReducedMotion } = useDeviceCapabilities();
 
   const rootRef = useRef(null);
   const ribbonGroupRef = useRef(null);
   const floatingRefs = useRef([]);
+  const focusRingRef = useRef(null);
   const flecksRef = useRef(null);
   const elapsedRef = useRef(0);
   const dummyObj = useMemo(() => new THREE.Object3D(), []);
+
+  useEffect(() => {
+    const cleanups = [];
+    if (rootRef.current) {
+      cleanups.push(
+        registerInteractive('product-showcase', rootRef.current, {
+          proximityRadius: 0.9,
+          draggable: true,
+        })
+      );
+    }
+    FLOATING_CHOCOLATES.forEach((spec, idx) => {
+      const node = floatingRefs.current[idx];
+      if (node) {
+        cleanups.push(
+          registerInteractive(spec.id, node, {
+            proximityRadius: 0.5,
+            draggable: true,
+          })
+        );
+      }
+    });
+    return () => cleanups.forEach((fn) => fn());
+  }, [registerInteractive]);
 
   const assets = useMemo(() => {
     // 1. Presentation stage disc + concentric gold inlay rings
@@ -118,17 +137,29 @@ export function ChocolateShowcase({ position = [0, 0, 0], scale = 1 }) {
     const stageRingInnerGeo = new THREE.TorusGeometry(1.58, 0.007, 10, 80);
     stageRingInnerGeo.rotateX(Math.PI / 2);
 
-    // 2. Luxury Gift Box Base (walls + recessed interior + gold trim)
+    // 2. Luxury Gift Box Base (walls + recessed velvet interior + double gold trim)
     const boxOuterGeo = new THREE.BoxGeometry(1.78, 0.42, 1.38);
     const boxInteriorGeo = new THREE.BoxGeometry(1.62, 0.34, 1.22);
     const boxGoldTrimGeo = new THREE.BoxGeometry(1.82, 0.045, 1.42);
+    const boxBaseGoldTrimGeo = new THREE.BoxGeometry(1.81, 0.025, 1.41);
     const dividerLongGeo = new THREE.BoxGeometry(1.6, 0.18, 0.025);
     const dividerShortGeo = new THREE.BoxGeometry(0.025, 0.18, 1.2);
 
-    // 3. Hinged Gift Box Lid (beveled outer lid + gold border + inner liner)
-    const lidGeo = new THREE.BoxGeometry(1.84, 0.12, 1.44);
-    const lidGoldRimGeo = new THREE.BoxGeometry(1.86, 0.035, 1.46);
-    const lidInnerGeo = new THREE.BoxGeometry(1.66, 0.04, 1.26);
+    // 3. Beveled Hinged Gift Box Lid (ExtrudeGeometry for smooth luxury chamfer)
+    const lidShape = createRoundedRectShape(1.8, 1.4, 0.08);
+    const lidGeo = new THREE.ExtrudeGeometry(lidShape, {
+      depth: 0.09,
+      bevelEnabled: true,
+      bevelThickness: 0.025,
+      bevelSize: 0.022,
+      bevelSegments: 4,
+      curveSegments: 10,
+    });
+    lidGeo.center();
+    lidGeo.rotateX(Math.PI / 2);
+
+    const lidGoldRimGeo = new THREE.BoxGeometry(1.86, 0.032, 1.46);
+    const lidInnerGeo = new THREE.BoxGeometry(1.66, 0.035, 1.26);
 
     // 4. Distinct Sculpted Chocolate Geometries
     const truffleGeo = createTruffleDomeGeometry();
@@ -146,7 +177,6 @@ export function ChocolateShowcase({ position = [0, 0, 0], scale = 1 }) {
     });
     squareGeo.center();
 
-    // Thin gold foil accent band for beveled squares
     const squareFoilGeo = new THREE.BoxGeometry(0.39, 0.022, 0.19);
 
     // 5. Flowing Sculpted Molten Chocolate Ribbon + Gold Filigree Strand
@@ -169,7 +199,8 @@ export function ChocolateShowcase({ position = [0, 0, 0], scale = 1 }) {
     const filigreeCurve = new THREE.CatmullRomCurve3(filigreePoints, false, 'catmullrom', 0.5);
     const filigreeGeo = new THREE.TubeGeometry(filigreeCurve, 96, 0.011, 8, false);
 
-    // 6. Instanced fleck geometry
+    // 6. Focus highlight ring + instanced flecks
+    const focusRingGeo = new THREE.TorusGeometry(0.34, 0.009, 10, 48);
     const fleckGeo = new THREE.OctahedronGeometry(0.028, 0);
 
     // Materials
@@ -183,30 +214,30 @@ export function ChocolateShowcase({ position = [0, 0, 0], scale = 1 }) {
 
     const boxExteriorMat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color('#24100a'),
-      roughness: 0.48,
+      roughness: 0.46,
       metalness: 0.08,
-      clearcoat: 0.25,
-      clearcoatRoughness: 0.4,
+      clearcoat: 0.28,
+      clearcoatRoughness: 0.38,
     });
 
     const burgundyVelvetMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color('#280d0b'),
-      roughness: 0.85,
-      metalness: 0.02,
+      roughness: 0.92,
+      metalness: 0.01,
     });
 
     const darkChocolateMat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color('#472113'),
-      roughness: 0.38,
+      roughness: 0.36,
       metalness: 0.04,
-      clearcoat: 0.46,
-      clearcoatRoughness: 0.28,
-      reflectivity: 0.6,
+      clearcoat: 0.5,
+      clearcoatRoughness: 0.26,
+      reflectivity: 0.62,
     });
 
     const velvetChocolateMat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color('#34160c'),
-      roughness: 0.52,
+      roughness: 0.54,
       metalness: 0.03,
       clearcoat: 0.22,
       clearcoatRoughness: 0.42,
@@ -223,19 +254,18 @@ export function ChocolateShowcase({ position = [0, 0, 0], scale = 1 }) {
 
     const goldMat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color('#d4a656'),
-      roughness: 0.25,
-      metalness: 0.8,
-      clearcoat: 0.42,
+      roughness: 0.24,
+      metalness: 0.82,
+      clearcoat: 0.44,
       clearcoatRoughness: 0.18,
     });
 
-    // Deterministic orbital data for instanced flecks
     const fleckSeeds = Array.from({ length: FLECK_COUNT }, (_, i) => {
       const angle = (i / FLECK_COUNT) * Math.PI * 2;
       const radius = 1.15 + ((i * 37) % 100) / 95;
       const y = -0.3 + ((i * 53) % 100) / 52;
-      const scale = 0.65 + ((i * 19) % 10) / 14;
-      return { angle, radius, y, scale, speed: 0.18 + (i % 5) * 0.04 };
+      const fleckScale = 0.65 + ((i * 19) % 10) / 14;
+      return { angle, radius, y, scale: fleckScale, speed: 0.18 + (i % 5) * 0.04 };
     });
 
     return {
@@ -245,6 +275,7 @@ export function ChocolateShowcase({ position = [0, 0, 0], scale = 1 }) {
       boxOuterGeo,
       boxInteriorGeo,
       boxGoldTrimGeo,
+      boxBaseGoldTrimGeo,
       dividerLongGeo,
       dividerShortGeo,
       lidGeo,
@@ -257,6 +288,7 @@ export function ChocolateShowcase({ position = [0, 0, 0], scale = 1 }) {
       squareFoilGeo,
       ribbonGeo,
       filigreeGeo,
+      focusRingGeo,
       fleckGeo,
       stageMat,
       boxExteriorMat,
@@ -277,6 +309,7 @@ export function ChocolateShowcase({ position = [0, 0, 0], scale = 1 }) {
       assets.boxOuterGeo.dispose();
       assets.boxInteriorGeo.dispose();
       assets.boxGoldTrimGeo.dispose();
+      assets.boxBaseGoldTrimGeo.dispose();
       assets.dividerLongGeo.dispose();
       assets.dividerShortGeo.dispose();
       assets.lidGeo.dispose();
@@ -289,6 +322,7 @@ export function ChocolateShowcase({ position = [0, 0, 0], scale = 1 }) {
       assets.squareFoilGeo.dispose();
       assets.ribbonGeo.dispose();
       assets.filigreeGeo.dispose();
+      assets.focusRingGeo.dispose();
       assets.fleckGeo.dispose();
       assets.stageMat.dispose();
       assets.boxExteriorMat.dispose();
@@ -306,36 +340,83 @@ export function ChocolateShowcase({ position = [0, 0, 0], scale = 1 }) {
     const damp = 1 - Math.exp(-5.5 * dt);
 
     if (prefersReducedMotion) {
-      rootRef.current.rotation.x += (0 - rootRef.current.rotation.x) * damp;
-      rootRef.current.rotation.y += (0.18 - rootRef.current.rotation.y) * damp;
+      rootRef.current.rotation.set(0, 0.18, 0);
+      if (focusRingRef.current) focusRingRef.current.visible = false;
       return;
     }
 
     elapsedRef.current += dt;
     const t = elapsedRef.current;
     const p = pointerRef.current;
+    const interaction = interactionRef.current;
 
-    // Restrained pointer-responsive tilt on the showcase group
-    const targetRotY = 0.18 + p.x * 0.085;
-    const targetRotX = -p.y * 0.045;
+    const isShowcaseDragged =
+      interaction.isDragging && interaction.selectedObjectId === 'product-showcase';
+    const dragRotY = isShowcaseDragged ? p.dragDeltaX * 0.42 : 0;
+    const dragRotX = isShowcaseDragged ? -p.dragDeltaY * 0.28 : 0;
+
+    // Restrained pointer-responsive tilt + pack-size scale response
+    const config = productConfigRef.current;
+    const targetPackScale =
+      scale * (config.packId === 'pack-18' ? 1.05 : 0.96);
+    const currentScale = rootRef.current.scale.x;
+    const nextScale = currentScale + (targetPackScale - currentScale) * damp;
+    rootRef.current.scale.setScalar(nextScale);
+
+    // Subtle warm gold finish response when "With Dry Fruits" is selected
+    const targetGoldRoughness =
+      config.optionId === 'with-dry-fruits' ? 0.16 : 0.24;
+    assets.goldMat.roughness += (targetGoldRoughness - assets.goldMat.roughness) * damp;
+
+    const targetRotY = 0.18 + p.x * 0.085 + dragRotY;
+    const targetRotX = -p.y * 0.045 + dragRotX;
     rootRef.current.rotation.y += (targetRotY - rootRef.current.rotation.y) * damp;
     rootRef.current.rotation.x += (targetRotX - rootRef.current.rotation.x) * damp;
 
-    // Subtle breathing rotation on the sculpted molten chocolate ribbon
     if (ribbonGroupRef.current) {
       ribbonGroupRef.current.rotation.y = Math.sin(t * 0.35) * 0.08;
       ribbonGroupRef.current.position.y = Math.sin(t * 0.55) * 0.03;
     }
 
-    // Gentle floating & slow rotation of emerging chocolates
+    // Individual chocolate inspection (hover highlight, selection, controlled drag)
+    let activeFocusNode = null;
     floatingRefs.current.forEach((mesh, idx) => {
       if (!mesh) return;
       const spec = FLOATING_CHOCOLATES[idx];
-      mesh.position.y = spec.pos[1] + Math.sin(t * 0.85 + spec.phase) * 0.055;
-      mesh.rotation.y = spec.rot[1] + t * (0.18 + (idx % 2) * 0.08);
+      const isHovered = interaction.hoveredObjectId === spec.id;
+      const isSelected = interaction.selectedObjectId === spec.id;
+      const isPieceDragged = interaction.isDragging && isSelected;
+
+      const lift = isSelected ? 0.14 : isHovered ? 0.08 : 0;
+      const targetScale = isSelected ? 1.2 : isHovered ? 1.12 : 1;
+
+      const targetY = spec.pos[1] + Math.sin(t * 0.85 + spec.phase) * 0.055 + lift;
+      mesh.position.y += (targetY - mesh.position.y) * damp;
+      mesh.scale.setScalar(mesh.scale.x + (targetScale - mesh.scale.x) * damp);
+
+      if (isPieceDragged) {
+        mesh.rotation.y += (spec.rot[1] + p.dragDeltaX * 1.6 - mesh.rotation.y) * damp;
+        mesh.rotation.x += (spec.rot[0] - p.dragDeltaY * 1.2 - mesh.rotation.x) * damp;
+      } else {
+        mesh.rotation.y = spec.rot[1] + t * (0.18 + (idx % 2) * 0.08);
+        mesh.rotation.x += (spec.rot[0] - mesh.rotation.x) * damp;
+      }
+
+      if (isSelected || isHovered) {
+        activeFocusNode = mesh;
+      }
     });
 
-    // Instanced floating gold/cocoa flecks
+    if (focusRingRef.current) {
+      if (activeFocusNode) {
+        focusRingRef.current.visible = true;
+        focusRingRef.current.position.lerp(activeFocusNode.position, damp);
+        focusRingRef.current.rotation.z += dt * 0.8;
+      } else {
+        focusRingRef.current.visible = false;
+      }
+    }
+
     if (flecksRef.current) {
       for (let i = 0; i < FLECK_COUNT; i++) {
         const f = assets.fleckSeeds[i];
@@ -422,7 +503,6 @@ export function ChocolateShowcase({ position = [0, 0, 0], scale = 1 }) {
 
       {/* Partially Opened Luxury Chocolate Gift Box */}
       <group name="luxury-gift-box" position={[0, -0.56, 0.08]} rotation={[0.06, 0.12, 0]}>
-        {/* Outer box walls & gold trim */}
         <mesh geometry={assets.boxOuterGeo} material={assets.boxExteriorMat} />
         <mesh
           position={[0, 0.06, 0]}
@@ -432,6 +512,11 @@ export function ChocolateShowcase({ position = [0, 0, 0], scale = 1 }) {
         <mesh
           position={[0, 0.18, 0]}
           geometry={assets.boxGoldTrimGeo}
+          material={assets.goldMat}
+        />
+        <mesh
+          position={[0, -0.18, 0]}
+          geometry={assets.boxBaseGoldTrimGeo}
           material={assets.goldMat}
         />
 
@@ -452,7 +537,7 @@ export function ChocolateShowcase({ position = [0, 0, 0], scale = 1 }) {
           material={assets.boxExteriorMat}
         />
 
-        {/* Hinged partially opened lid tilted invitingly along back edge */}
+        {/* Beveled hinged lid tilted invitingly along back edge */}
         <group position={[0, 0.21, -0.68]} rotation={[-0.74, 0, 0]}>
           <group position={[0, 0.06, 0.68]}>
             <mesh geometry={assets.lidGeo} material={assets.boxExteriorMat} />
@@ -482,19 +567,29 @@ export function ChocolateShowcase({ position = [0, 0, 0], scale = 1 }) {
         ))}
       </group>
 
-      {/* Emerging Sculpted Chocolates rising out of the open box */}
+      {/* Emerging Interactive Sculpted Chocolates */}
       {FLOATING_CHOCOLATES.map((item, idx) => (
         <group
-          key={`floating-${idx}`}
+          key={item.id}
           ref={(el) => {
             floatingRefs.current[idx] = el;
           }}
+          name={item.id}
           position={item.pos}
           rotation={item.rot}
         >
           {renderChocolatePiece(item.type)}
         </group>
       ))}
+
+      {/* Dynamic gold focus ring on hovered/selected chocolate */}
+      <mesh
+        ref={focusRingRef}
+        visible={false}
+        geometry={assets.focusRingGeo}
+        material={assets.goldMat}
+        rotation={[Math.PI / 2, 0, 0]}
+      />
 
       {/* Flowing Liquid-Chocolate Ribbon & Gold Filigree */}
       <group ref={ribbonGroupRef} name="molten-chocolate-ribbon-group">

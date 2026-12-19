@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+/**
+ * NB Chocolates — Global Design Tokens (Tailwind CSS 4)
+ * Luxury dark chocolate-brown palette with warm gold accents and editorial typography.
+ */
+@theme {
+  /* Brand Colors */
+  --color-bg-primary: #160805;
+  --color-bg-secondary: #24100a;
+  --color-burgundy: #280d0b;
+  --color-chocolate: #32180f;
+  --color-gold: #c69a50;
+  --color-gold-light: #e6c77e;
+  --color-cream: #f3e8d6;
+  --color-white: #ffffff;
+
+  /* Typography */
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-body: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    background-color: var(--color-bg-primary);
+    color: var(--color-cream);
+  }
+
+  html {
+    background-color: var(--color-bg-primary);
+    color: var(--color-cream);
+    font-family: var(--font-body);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-bg-primary);
+    color: var(--color-cream);
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+  }
+
+  ::selection {
+    background-color: var(--color-gold);
+    color: var(--color-bg-primary);
+  }
+}
+
+@layer components {
+  .editorial-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--color-gold);
+  }
+
+  .editorial-divider {
+    height: 1px;
+    width: 4.5rem;
+    background: linear-gradient(90deg, var(--color-gold), transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
